@@ -3,6 +3,7 @@ name: build
 on:
   - push
   - pull_request
+  - workflow_dispatch
 
 jobs:
   linux:
@@ -23,11 +24,16 @@ jobs:
           key: "${{ env.CACHE_IDENTIFIER }}"
           enableCrossOsArchive: true
 
+      - uses: actions/cache@v6
+        with:
+          path: .python_build_work/sysroot
+          key: python-openssl-arm64-${{ hashFiles('build_python_ytdlp.sh') }}
+
       - name: Install packages
         run: |
           sudo apt-get update
-          sudo apt-get install autoconf pkgconf libtool ninja-build python3-pip gperf nasm
-          sudo pip3 install meson
+          sudo apt-get install -y autoconf pkgconf libtool ninja-build python3-pip gperf nasm curl unzip zip
+          sudo pip3 install --break-system-packages meson
 
       - name: Download or build deps
         run: |
@@ -37,15 +43,12 @@ jobs:
           CACHE_MODE: "folder"
           CACHE_FOLDER: "${{ github.workspace }}/gh-cache"
 
+      - name: Build Python 3.14 & yt-dlp (arm64)
+        run: ./build_python_ytdlp.sh
+
       - name: Build
         run: |
           buildscripts/include/ci.sh build
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: mpv-android-armeabi-v7a
-          path: app/build/outputs/apk/default/debug/app-default-armeabi-v7a-debug.apk
-          archive: false
 
       - uses: actions/upload-artifact@v7
         with:

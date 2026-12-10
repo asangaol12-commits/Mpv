@@ -11,3 +11,4 @@ build/
 local.properties
 ndk.properties
 *~
+.python_build_work/
