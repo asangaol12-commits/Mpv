@@ -116,6 +116,46 @@ class PreferenceActivity : AppCompatActivity(),
     class GeneralPreference : PreferenceFragmentCompat() {
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.pref_general, rootKey)
+            findPreference<Preference>("update_ytdlp")?.apply {
+                val existing = java.io.File(requireContext().filesDir, "yt-dlp")
+                if (existing.exists() && existing.length() > 100000L) {
+                    summary = "Terpasang versi custom (${existing.length() / 1024} KB). Ketuk untuk perbarui."
+                }
+                setOnPreferenceClickListener { pref ->
+                    pref.isEnabled = false
+                    pref.summary = "Mengunduh pembaruan yt-dlp..."
+                    Thread {
+                        try {
+                            val conn = java.net.URL("https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp").openConnection() as java.net.HttpURLConnection
+                            conn.instanceFollowRedirects = true
+                            conn.connectTimeout = 15000
+                            conn.readTimeout = 30000
+                            val targetFile = java.io.File(requireContext().filesDir, "yt-dlp")
+                            val tmpFile = java.io.File(requireContext().filesDir, "yt-dlp.tmp")
+                            conn.inputStream.use { input ->
+                                tmpFile.outputStream().use { output -> input.copyTo(output) }
+                            }
+                            if (tmpFile.length() > 100000L) {
+                                tmpFile.renameTo(targetFile)
+                                activity?.runOnUiThread {
+                                    pref.isEnabled = true
+                                    pref.summary = "Berhasil diperbarui (${targetFile.length() / 1024} KB)"
+                                    android.widget.Toast.makeText(context, "yt-dlp berhasil diperbarui", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            } else {
+                                tmpFile.delete()
+                                throw Exception("File unduhan tidak valid")
+                            }
+                        } catch (e: Exception) {
+                            activity?.runOnUiThread {
+                                pref.isEnabled = true
+                                pref.summary = "Gagal memperbarui: ${e.message}"
+                            }
+                        }
+                    }.start()
+                    true
+                }
+            }
             // hide Material You on Android 11 or lower
             preferenceManager.findPreference<Preference>("material_you_theming")?.isVisible =
                 (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)

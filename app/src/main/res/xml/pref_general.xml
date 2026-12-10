@@ -62,4 +62,10 @@
         android:summary="@string/pref_new_intent_replace_summary"
         android:title="@string/pref_new_intent_replace_title" />
 
+    <Preference
+        android:key="update_ytdlp"
+        app:iconSpaceReserved="false"
+        android:title="Update yt-dlp"
+        android:summary="Unduh versi terbaru yt-dlp untuk pemutaran URL YouTube" />
+
 </PreferenceScreen>

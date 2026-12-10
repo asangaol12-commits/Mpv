@@ -97,6 +97,14 @@ internal class MPVView(context: Context, attrs: AttributeSet) : BaseMPVView(cont
         MPVLib.setOptionString("audio-set-media-role", "yes")
         MPVLib.setOptionString("tls-verify", "yes")
         MPVLib.setOptionString("tls-ca-file", "${this.context.filesDir.path}/cacert.pem")
+        val nativeLibDir = this.context.applicationInfo.nativeLibraryDir
+        val customYtdlp = java.io.File(this.context.filesDir, "yt-dlp")
+        val ytdlpOverrideEnv = if (customYtdlp.exists() && customYtdlp.length() > 100000L) customYtdlp.absolutePath else ""
+        android.system.Os.setenv("MPV_CA_FILE", "${this.context.filesDir.path}/cacert.pem", true)
+        android.system.Os.setenv("MPV_CACHE_DIR", this.context.cacheDir.absolutePath, true)
+        android.system.Os.setenv("YTDLP_OVERRIDE", ytdlpOverrideEnv, true)
+        MPVLib.setOptionString("ytdl", "yes")
+        MPVLib.setOptionString("script-opts", "ytdl_hook-ytdl_path=$nativeLibDir/libytdlp_exec.so")
         MPVLib.setOptionString("input-default-bindings", "yes")
         MPVLib.setOptionString("flatten-editions", "yes")
         // Limit demuxer cache since the defaults are too high for mobile devices
