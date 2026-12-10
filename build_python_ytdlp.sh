@@ -58,9 +58,9 @@ if [ ! -f "$PY_SYSROOT/bin/python3.14" ]; then
     [ -f "Python-${PY_VER}.tgz" ] || curl -fL -o "Python-${PY_VER}.tgz" "https://www.python.org/ftp/python/${PY_VER}/Python-${PY_VER}.tgz"
     rm -rf "Python-${PY_VER}" && tar -xzf "Python-${PY_VER}.tgz"
 
-    # Build Python host terlebih dahulu (wajib untuk cross-compile Python 3.14)
+    # Build Python host terlebih dahulu menggunakan GCC host Ubuntu (wajib untuk cross-compile Python 3.14)
     mkdir -p "$WORK_DIR/host_build" && cd "$WORK_DIR/host_build"
-    "$WORK_DIR/Python-${PY_VER}/configure" --prefix="$WORK_DIR/host_prefix"
+    CC=gcc CXX=g++ AR=ar RANLIB=ranlib STRIP=strip READELF=readelf         "$WORK_DIR/Python-${PY_VER}/configure" --prefix="$WORK_DIR/host_prefix"
     make -j"$(nproc)" && make install
 
     # Cross-compile Python untuk Android arm64
