@@ -68,6 +68,8 @@ if [ ! -f "$PY_SYSROOT/bin/python3.14" ]; then
     cat << 'SITE' > config.site
 ac_cv_file__dev_ptmx=yes
 ac_cv_file__dev_ptc=no
+ac_cv_lib_zstd_ZSTD_createCDict=no
+ac_cv_header_zstd_h=no
 SITE
     CC="$ANDROID_CC" CXX="$ANDROID_CXX" AR="$ANDROID_AR" RANLIB="$ANDROID_RANLIB" READELF="$ANDROID_READELF" STRIP="$ANDROID_STRIP" \
         CONFIG_SITE="$PWD/config.site" "$WORK_DIR/Python-${PY_VER}/configure" \
@@ -80,7 +82,7 @@ SITE
         --disable-test-modules \
         --prefix="$PY_SYSROOT" \
         CPPFLAGS="-I$PY_SYSROOT/include" \
-        LDFLAGS="-L$PY_SYSROOT/lib -Wl,-rpath,\$ORIGIN"
+        LDFLAGS="-L$PY_SYSROOT/lib -Wl,-rpath,'\$\$ORIGIN'"
     make -j"$(nproc)"
     make install
 fi
