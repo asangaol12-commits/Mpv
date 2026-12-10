@@ -29,12 +29,12 @@ fi
 
 TOOLCHAIN="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64"
 export PATH="$TOOLCHAIN/bin:$PATH"
-export CC="aarch64-linux-android${API_LEVEL}-clang"
-export CXX="aarch64-linux-android${API_LEVEL}-clang++"
-export AR="llvm-ar"
-export RANLIB="llvm-ranlib"
-export READELF="llvm-readelf"
-export STRIP="llvm-strip"
+ANDROID_CC="aarch64-linux-android${API_LEVEL}-clang"
+ANDROID_CXX="aarch64-linux-android${API_LEVEL}-clang++"
+ANDROID_AR="llvm-ar"
+ANDROID_RANLIB="llvm-ranlib"
+ANDROID_READELF="llvm-readelf"
+ANDROID_STRIP="llvm-strip"
 
 REAL_JNIDIR="$(readlink -m "$JNIDIR")"
 mkdir -p "$WORK_DIR" "$PY_SYSROOT" "$REAL_JNIDIR"
@@ -46,7 +46,7 @@ if [ ! -f "$PY_SYSROOT/lib/libssl.so" ]; then
     [ -f "openssl-${OSSL_VER}.tar.gz" ] || curl -fL -o "openssl-${OSSL_VER}.tar.gz" "https://www.openssl.org/source/openssl-${OSSL_VER}.tar.gz"
     rm -rf "openssl-${OSSL_VER}" && tar -xzf "openssl-${OSSL_VER}.tar.gz"
     cd "openssl-${OSSL_VER}"
-    ANDROID_NDK_ROOT="$NDK_DIR" ./Configure android-arm64 -D__ANDROID_API__=$API_LEVEL shared no-tests --prefix="$PY_SYSROOT" --libdir=lib
+    CC="$ANDROID_CC" CXX="$ANDROID_CXX" AR="$ANDROID_AR" RANLIB="$ANDROID_RANLIB" ANDROID_NDK_ROOT="$NDK_DIR" ./Configure android-arm64 -D__ANDROID_API__=$API_LEVEL shared no-tests --prefix="$PY_SYSROOT" --libdir=lib
     make -j"$(nproc)"
     make install_sw
 fi
@@ -60,7 +60,7 @@ if [ ! -f "$PY_SYSROOT/bin/python3.14" ]; then
 
     # Build Python host terlebih dahulu menggunakan GCC host Ubuntu (wajib untuk cross-compile Python 3.14)
     mkdir -p "$WORK_DIR/host_build" && cd "$WORK_DIR/host_build"
-    CC=gcc CXX=g++ AR=ar RANLIB=ranlib STRIP=strip READELF=readelf         "$WORK_DIR/Python-${PY_VER}/configure" --prefix="$WORK_DIR/host_prefix"
+    "$WORK_DIR/Python-${PY_VER}/configure" --prefix="$WORK_DIR/host_prefix"
     make -j"$(nproc)" && make install
 
     # Cross-compile Python untuk Android arm64
@@ -69,7 +69,8 @@ if [ ! -f "$PY_SYSROOT/bin/python3.14" ]; then
 ac_cv_file__dev_ptmx=yes
 ac_cv_file__dev_ptc=no
 SITE
-    CONFIG_SITE="$PWD/config.site" "$WORK_DIR/Python-${PY_VER}/configure" \
+    CC="$ANDROID_CC" CXX="$ANDROID_CXX" AR="$ANDROID_AR" RANLIB="$ANDROID_RANLIB" READELF="$ANDROID_READELF" STRIP="$ANDROID_STRIP" \
+        CONFIG_SITE="$PWD/config.site" "$WORK_DIR/Python-${PY_VER}/configure" \
         --host=aarch64-linux-android \
         --build="$(uname -m)-pc-linux-gnu" \
         --with-build-python="$WORK_DIR/host_prefix/bin/python3.14" \
@@ -150,7 +151,7 @@ BOOT
 
 # 7. Strip simbol debug ELF
 for f in "$JNIDIR"/*.so; do
-    file "$f" | grep -q "ELF" && "$STRIP" --strip-unneeded "$f"
+    file "$f" | grep -q "ELF" && "$ANDROID_STRIP" --strip-unneeded "$f"
 done
 
 echo "Selesai! Ukuran jniLibs: $(du -sh "$JNIDIR" | cut -f1)"
