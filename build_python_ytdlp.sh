@@ -70,9 +70,10 @@ ac_cv_file__dev_ptmx=yes
 ac_cv_file__dev_ptc=no
 ac_cv_lib_zstd_ZSTD_createCDict=no
 ac_cv_header_zstd_h=no
+py_cv_module__zstd=n/a
 SITE
     CC="$ANDROID_CC" CXX="$ANDROID_CXX" AR="$ANDROID_AR" RANLIB="$ANDROID_RANLIB" READELF="$ANDROID_READELF" STRIP="$ANDROID_STRIP" \
-        CONFIG_SITE="$PWD/config.site" "$WORK_DIR/Python-${PY_VER}/configure" \
+        PKG_CONFIG_LIBDIR="" PKG_CONFIG_PATH="" CONFIG_SITE="$PWD/config.site" "$WORK_DIR/Python-${PY_VER}/configure" \
         --host=aarch64-linux-android \
         --build="$(uname -m)-pc-linux-gnu" \
         --with-build-python="$WORK_DIR/host_prefix/bin/python3.14" \
@@ -80,6 +81,7 @@ SITE
         --enable-shared \
         --without-ensurepip \
         --disable-test-modules \
+        --without-zstd \
         --prefix="$PY_SYSROOT" \
         CPPFLAGS="-I$PY_SYSROOT/include" \
         LDFLAGS="-L$PY_SYSROOT/lib -Wl,-rpath,'\$\$ORIGIN'"
