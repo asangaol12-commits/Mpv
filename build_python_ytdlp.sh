@@ -36,7 +36,8 @@ export RANLIB="llvm-ranlib"
 export READELF="llvm-readelf"
 export STRIP="llvm-strip"
 
-mkdir -p "$WORK_DIR" "$PY_SYSROOT" "$JNIDIR"
+REAL_JNIDIR="$(readlink -m "$JNIDIR")"
+mkdir -p "$WORK_DIR" "$PY_SYSROOT" "$REAL_JNIDIR"
 
 # 1. Build OpenSSL untuk Android arm64 jika belum tersedia
 if [ ! -f "$PY_SYSROOT/lib/libssl.so" ]; then
