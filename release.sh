@@ -24,13 +24,13 @@ if [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
     --ks-key-alias "$KEY_ALIAS" \
     --ks-pass "pass:$KEYSTORE_PASSWORD" \
     --key-pass "pass:$KEY_PASSWORD" \
-    --v4-signing-enabled false --out mpv-arm64-release-signed.apk \
+    --v4-signing-enabled false --v4-signing-enabled false --out mpv-arm64-release-signed.apk \
     mpv-release-aligned.apk
 else
   "$BUILD_TOOLS/apksigner" sign \
     --ks "$KEYSTORE_PATH" \
     --ks-key-alias "$KEY_ALIAS" \
-    --v4-signing-enabled false --out mpv-arm64-release-signed.apk \
+    --v4-signing-enabled false --v4-signing-enabled false --out mpv-arm64-release-signed.apk \
     mpv-release-aligned.apk
 fi
 
