@@ -10,5 +10,9 @@ obj
 build/
 local.properties
 ndk.properties
+*.jks
+*.keystore
+*.apk
+*.idsig
 *~
 .python_build_work/
