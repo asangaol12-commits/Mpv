@@ -48,12 +48,12 @@ jobs:
           CACHE_MODE: "folder"
           CACHE_FOLDER: "${{ github.workspace }}/gh-cache"
 
-      - name: Build Python 3.14 & yt-dlp (arm64)
-        run: ./build_python_ytdlp.sh
-
       - name: Build
         run: |
           buildscripts/include/ci.sh build
+
+      - name: Build Python 3.14 & yt-dlp (arm64)
+        run: ./build_python_ytdlp.sh
 
       - name: Build & Sign Release APK
         if: startsWith(github.ref, 'refs/tags/')
