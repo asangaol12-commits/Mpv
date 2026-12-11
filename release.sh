@@ -35,4 +35,4 @@ else
 fi
 
 rm -f mpv-release-aligned.apk
-echo "Selesai: mpv-arm64-release-signed.apk berhasil ditandatangani dengan $KEY_ALIAS"
+echo "Selesai: Signed Alias $KEY_ALIAS"
