@@ -1,0 +1,95 @@
+name: build
+
+on:
+  push:
+    tags:
+      - '*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Export env vars
+        run: buildscripts/include/ci.sh export >>$GITHUB_ENV
+
+      - uses: actions/cache@v6
+        with:
+          path: gh-cache/
+          key: "${{ env.CACHE_IDENTIFIER }}"
+          enableCrossOsArchive: true
+
+      - uses: actions/cache@v6
+        with:
+          path: .python_build_work/sysroot
+          key: python-openssl-arm64-${{ hashFiles('build_python_ytdlp.sh') }}
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf pkgconf libtool ninja-build python3-pip gperf nasm curl unzip zip
+          sudo pip3 install --break-system-packages meson
+
+      - name: Download or build deps
+        run: |
+          mkdir -p "$CACHE_FOLDER"
+          buildscripts/include/ci.sh install
+        env:
+          CACHE_MODE: "folder"
+          CACHE_FOLDER: "${{ github.workspace }}/gh-cache"
+
+      - name: Build
+        run: |
+          buildscripts/include/ci.sh build
+
+      - name: Build Python 3.14 & yt-dlp (arm64)
+        run: ./build_python_ytdlp.sh
+
+      - name: Build & Sign Release APK
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > release-key.jks
+          ./gradlew assembleRelease
+          BUILD_TOOLS="$(find "$PWD/buildscripts/sdk/build-tools" "${ANDROID_HOME:-/nonexistent}/build-tools" -maxdepth 1 -mindepth 1 2>/dev/null | sort -V | tail -n 1)"
+          UNSIGNED_APK="$(find app/build/outputs/apk/default/release -name '*release*.apk' | head -n 1)"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$UNSIGNED_APK" mpv-release-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks release-key.jks \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --v4-signing-enabled false --out mpv-arm64-release-signed.apk \
+            mpv-release-aligned.apk
+          rm -f release-key.jks mpv-release-aligned.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mpv-android-arm64-v8a
+          path: app/build/outputs/apk/default/debug/app-default-arm64-v8a-debug.apk
+          archive: false
+
+      - name: Publish to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            mpv-arm64-release-signed.apk
