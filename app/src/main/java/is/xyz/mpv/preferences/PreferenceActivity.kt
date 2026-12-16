@@ -137,6 +137,20 @@ class PreferenceActivity : AppCompatActivity(),
                             }
                             if (tmpFile.length() > 100000L) {
                                 tmpFile.renameTo(targetFile)
+
+                                activity?.runOnUiThread {
+                                    pref.summary = "Mengompilasi bytecode yt-dlp..."
+                                }
+                                try {
+                                    val nativeDir = requireContext().applicationInfo.nativeLibraryDir
+                                    val pb = ProcessBuilder("$nativeDir/libytdlp_exec.so", "--precompile-only")
+                                    pb.environment()["YTDLP_OVERRIDE"] = targetFile.absolutePath
+                                    pb.environment()["MPV_CACHE_DIR"] = requireContext().cacheDir.absolutePath
+                                    pb.start().waitFor()
+                                } catch (_: Exception) {
+                                }
+
+                                android.system.Os.setenv("YTDLP_OVERRIDE", targetFile.absolutePath, true)
                                 activity?.runOnUiThread {
                                     pref.isEnabled = true
                                     pref.summary = "Berhasil diperbarui (${targetFile.length() / 1024} KB)"

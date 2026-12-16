@@ -182,6 +182,7 @@ chmod +x "$JNIDIR/libytdlp_exec.so"
 
 cat << 'BOOT' > "$JNIDIR/libytdlp_boot.so"
 import sys, os, runpy, importlib.machinery, importlib.util
+
 lib_dir = os.environ.get("LD_LIBRARY_PATH", "")
 _EXT_MAP = {}
 if lib_dir and os.path.isdir(lib_dir):
@@ -199,11 +200,51 @@ class SoFinder:
             loader = importlib.machinery.ExtensionFileLoader(fullname, so_path)
             return importlib.util.spec_from_file_location(fullname, so_path, loader=loader)
         return None
+
 sys.meta_path.insert(0, SoFinder)
+
+def _ensure_precompiled(zip_path):
+    if not zip_path or not os.path.isfile(zip_path) or os.path.dirname(zip_path) == lib_dir:
+        return
+    import zipfile, tempfile, shutil, compileall, py_compile
+    tag = sys.implementation.cache_tag
+    try:
+        with zipfile.ZipFile(zip_path, "r") as z:
+            names = z.namelist()
+            if any(n.endswith(f".{tag}.pyc") or n.endswith(".pyc") for n in names):
+                return
+            data = open(zip_path, "rb").read()
+            shebang = data[:data.index(b"\n") + 1] if data.startswith(b"#!") else b""
+            tmp = tempfile.mkdtemp(dir=os.path.dirname(zip_path))
+            try:
+                z.extractall(tmp)
+                compileall.compile_dir(
+                    tmp, quiet=1, legacy=True, workers=1,
+                    invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH
+                )
+                out = zip_path + ".tmp"
+                with open(out, "wb") as f:
+                    f.write(shebang)
+                    with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as zout:
+                        for root, _, files in os.walk(tmp):
+                            for n in sorted(files):
+                                full = os.path.join(root, n)
+                                zout.write(full, os.path.relpath(full, tmp))
+                shutil.copymode(zip_path, out)
+                os.replace(out, zip_path)
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+    except Exception:
+        pass
+
 if len(sys.argv) > 1:
     sys.argv.pop(0)
-    sys.path.insert(0, sys.argv[0])
-    runpy.run_path(sys.argv[0], run_name="__main__")
+    target_script = sys.argv[0]
+    _ensure_precompiled(target_script)
+    if len(sys.argv) > 1 and sys.argv[1] == "--precompile-only":
+        sys.exit(0)
+    sys.path.insert(0, target_script)
+    runpy.run_path(target_script, run_name="__main__")
 BOOT
 
 # 7. Strip simbol debug ELF
